@@ -1,7 +1,7 @@
 from sys import version_info
 from typing import Optional, List, Tuple, Union
 
-from py2c.exceptions import NoneIsNotAllowedException, SourceCodeException
+from src.exceptions import NoneIsNotAllowedException, SourceCodeException
 
 class Annotation:
     type: str
@@ -169,7 +169,7 @@ class TranslatorC:
     def parse_annotation(self, annotation: str):
         params = {'array_sizes': []}
         parts = annotation.split('__')
-        while parts and parts[-1].isdigit():  # TODO: Make sure that the method returns True only for Arabic numerals.
+        while parts and parts[-1] and all(c in '0123456789' for c in parts[-1]):
             params['array_sizes'].append(parts.pop())
 
         params['array_sizes'].reverse()
