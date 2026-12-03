@@ -8,3 +8,4 @@
 5. Split pycer.py into a thin CLI and src/pipeline.py (translate2C + post_process).
 6. Extracted primitive C types into PRIMITIVE_TYPES in translator_c.py.
 7. process_call_function now renders keyword arguments (name=value) in calls.
+8. pycer.py gained an optional -o/--output argument to write the C++ output to a chosen file.

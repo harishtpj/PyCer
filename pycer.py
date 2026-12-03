@@ -38,21 +38,30 @@ def gen_arg_parser() -> argparse.ArgumentParser:
         help="shows version info of PyCer"
     )
     parser.add_argument(
-        "cflags",
-        nargs=argparse.REMAINDER,
-        help="Flags to the C compiler"
+        "-o",
+        "--output",
+        metavar="file",
+        type=str,
+        help="write the C++ output to this file"
     )
     return parser
 
 
 def main() -> None:
-    args = gen_arg_parser().parse_args()
-    cfname = args.File[:-3] + '.cpp'
-    cflags = ' '.join(args.cflags)
-    cfname = f"_{cfname}" if not args.source else cfname
+    args, cflags = gen_arg_parser().parse_known_args()
+    cflags = ' '.join(cflags)
+    if args.output:
+        cfname = args.output
+    else:
+        cfname = args.File[:-3] + '.cpp'
+        cfname = f"_{cfname}" if not args.source else cfname
 
-    with open(args.File) as f:
-        source_code = f.read()
+    try:
+        with open(args.File) as f:
+            source_code = f.read()
+    except FileNotFoundError:
+        print(f"pycer: file not found: {args.File}")
+        sys.exit(1)
 
     py2c_src = translate2C(source_code).replace("PTR", "*")
 
@@ -61,7 +70,7 @@ def main() -> None:
 
     if not args.source:
         if os.system(f"g++ {cfname} -o {args.File[:-3]} {cflags}") != 0:
-            sys.exit(-1)
+            sys.exit(1)
 
 
 if __name__ == "__main__":
