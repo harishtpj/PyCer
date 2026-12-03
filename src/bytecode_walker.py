@@ -186,10 +186,11 @@ def walk(converter, node):
             docstring_comment=docstring_comment,
         )
 
-    elif isinstance(node, ast.Call):  # TODO: обрабатывать другие виды аргуентов
+    elif isinstance(node, ast.Call):
         converter.process_call_function(
             name=node.func,
             pos_args=node.args,
+            keywords=[(kw.arg, kw.value) for kw in node.keywords if kw.arg],
         )
 
     elif isinstance(node, ast.Constant):
