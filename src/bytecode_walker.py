@@ -1,8 +1,8 @@
 import ast
 from typing import Optional
 
-from py2c.exceptions import InvalidAnnotationException, NoneIsNotAllowedException, SourceCodeException
-from py2c.translator_c import TranslatorC
+from src.exceptions import InvalidAnnotationException, NoneIsNotAllowedException, SourceCodeException
+from src.translator_c import TranslatorC
 
 
 
@@ -108,15 +108,6 @@ def convert_annotation(annotation_node, parent_node) -> Optional[str]:
             raise NoneIsNotAllowedException('None is forbidden', parent_node)
 
         return annotation_node.value
-    elif isinstance(annotation_node, ast.Num):
-        return annotation_node.n
-    elif isinstance(annotation_node, ast.Str):
-        return annotation_node.s
-    elif isinstance(annotation_node, ast.NameConstant):  # Python 3.4 - 3.8
-        if annotation_node.value is None:
-            raise NoneIsNotAllowedException('None is forbidden', parent_node)
-
-        return convert_annotation(annotation_node.value, parent_node)
 
     raise InvalidAnnotationException('unknown annotation node', annotation_node)
 
@@ -195,20 +186,15 @@ def walk(converter, node):
             docstring_comment=docstring_comment,
         )
 
-    elif isinstance(node, ast.Call):  # TODO: обрабатывать другие виды аргуентов
+    elif isinstance(node, ast.Call):
         converter.process_call_function(
             name=node.func,
             pos_args=node.args,
+            keywords=[(kw.arg, kw.value) for kw in node.keywords if kw.arg],
         )
 
     elif isinstance(node, ast.Constant):
         converter.process_constant(node.value, node)
-
-    elif isinstance(node, ast.Num):  # Deprecated since version 3.8
-        converter.process_constant(node.n, node)
-
-    elif isinstance(node, ast.Str):  # Deprecated since version 3.8
-        converter.process_constant(node.s, node)
 
     elif isinstance(node, ast.Name):
         converter.process_name(node.id)
@@ -253,12 +239,6 @@ def walk(converter, node):
             converter.process_multi_return(expressions=node.value)
         else:
             converter.process_return(expression=node.value)
-
-    elif isinstance(node, ast.NameConstant):  # New in version 3.4; Deprecated since version 3.8
-        if isinstance(node.value, bool):
-            converter.process_constant(node.value, node)
-        else:
-            walk(converter, node.value)
 
     elif isinstance(node, ast.IfExp):
         is_need_brackets = isinstance(parent_node, (ast.Call, ast.BoolOp))
@@ -313,12 +293,8 @@ def walk(converter, node):
         converter.process_continue()
 
     elif isinstance(node, ast.Expr):
-        if isinstance(node.value, (ast.Str, ast.Constant)) and isinstance(parent_node, ast.Module):
-            comment = ''
-            if isinstance(node.value, ast.Str):
-                comment = node.value.s
-            elif isinstance(node.value, ast.Constant):
-                comment = node.value.value
+        if isinstance(node.value, ast.Constant) and isinstance(parent_node, ast.Module):
+            comment = node.value.value
 
             if '\n' in comment:
                 converter.process_multiline_comment(comment)
@@ -401,5 +377,37 @@ def walk(converter, node):
 def translate(translator, source_code):
     translator._walk = walk
     tree = ast.parse(source_code)
+
+    body = tree.body
+    has_main = any(
+        isinstance(node, ast.FunctionDef) and node.name == 'main'
+        for node in body
+    )
+
+    if not has_main:
+        global_nodes = []
+        main_nodes = []
+        for node in body:
+            if isinstance(node, (ast.FunctionDef, ast.Import, ast.ImportFrom)):
+                global_nodes.append(node)
+            else:
+                main_nodes.append(node)
+
+        if main_nodes:
+            main_func = ast.FunctionDef(
+                name='main',
+                args=ast.arguments(
+                    posonlyargs=[], args=[], vararg=None,
+                    kwonlyargs=[], kw_defaults=[], kwarg=None, defaults=[]
+                ),
+                body=main_nodes,
+                decorator_list=[],
+                returns=ast.Constant(value='int', lineno=1, col_offset=0),
+                type_comment=None,
+                lineno=1,
+                col_offset=0,
+            )
+            tree.body = global_nodes + [main_func]
+
     walk(translator, tree)
     translator.save()

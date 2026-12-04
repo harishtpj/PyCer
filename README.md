@@ -20,7 +20,7 @@ i: int = int(input("Hola"))
 
 would be translated to:
 
-```c
+```c++
 // c++
 int i = int(input("Hola"));
 ```
@@ -121,7 +121,7 @@ This project is currently edited and maintained by [Harish Kumar](https://github
 <!-- Thanking the contributors -->
 
 # ⏳ Project Status
-This project is currently in development.
+This project is currently in development. For any updates look at `updates.log`
 
 # 📝 License
 #### This project is [GPLv3](https://github.com/harishtpj/PyCer/blob/master/LICENSE) licensed.

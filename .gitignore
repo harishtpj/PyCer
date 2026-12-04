@@ -1,4 +1,15 @@
+# any python files
 __pycache__
-test.py 
+*.py[cod]
+
+# any test files/dirs
+*.cpp
+*test.py
 test
-test.cpp
+
+# remove any python vm files
+.venv
+venv
+
+# other files
+.vscode

@@ -1,7 +1,10 @@
 from sys import version_info
 from typing import Optional, List, Tuple, Union
 
-from py2c.exceptions import NoneIsNotAllowedException, SourceCodeException
+from src.exceptions import NoneIsNotAllowedException, SourceCodeException
+
+# Primitive C types that need no further annotation processing.
+PRIMITIVE_TYPES = ('int', 'char', 'void', 'float', 'double')
 
 class Annotation:
     type: str
@@ -169,7 +172,7 @@ class TranslatorC:
     def parse_annotation(self, annotation: str):
         params = {'array_sizes': []}
         parts = annotation.split('__')
-        while parts and parts[-1].isdigit():  # TODO: Make sure that the method returns True only for Arabic numerals.
+        while parts and parts[-1] and all(c in '0123456789' for c in parts[-1]):
             params['array_sizes'].append(parts.pop())
 
         params['array_sizes'].reverse()
@@ -178,7 +181,9 @@ class TranslatorC:
             parts.pop()
             params['link'] = True
 
-        #if parts and parts[-1] in ('int', 'char'):  # TODO: List the primitive types and extract them into a constant.
+        if parts and parts[-1] in PRIMITIVE_TYPES:
+            pass  # primitive type marker reserved for later use
+
         if parts:
             params['type'] = ' '.join(parts)
         else:
@@ -301,13 +306,19 @@ class TranslatorC:
             self.write(');\n')
             self.write('}\n')
 
-    def process_call_function(self, name, pos_args):
+    def process_call_function(self, name, pos_args, keywords=()):
         self.walk(name)
         self.write('(')
         for pos_arg_index, pos_arg in enumerate(pos_args, 1):
             self.walk(pos_arg)
-            if pos_arg_index < len(pos_args):
+            if pos_arg_index < len(pos_args) or keywords:
                 self.write(', ')
+
+        for kw_index, (kw_name, kw_value) in enumerate(keywords):
+            if kw_index:
+                self.write(', ')
+            self.write(f'{kw_name}=')
+            self.walk(kw_value)
 
         self.write(')')
 
