@@ -1,8 +1,11 @@
-@ 12/03/2026
+@ 12/02/2026
 1. Moved cpp helpers from src/chelpers.py to utils/chelpers.py. Updated pycer.py import to match.
 2. Removed ast.Num, ast.Str, and ast.NameConstant from bytecode_walker.py. Python 3.14 removed them, so ast.Constant handles all of them now.
 3. translate() now wraps top-level statements in a main() function when there is no user-defined main, so the generated C++ actually compiles.
 4. Re-added the g++ compile step. The .cpp file is kept after compiling instead of being deleted.
 
 @ 12/03/2026
-1. Added install.sh to automadicly install pycer
+5. Split pycer.py into a thin CLI and src/pipeline.py (translate2C + post_process).
+6. Extracted primitive C types into PRIMITIVE_TYPES in translator_c.py.
+7. process_call_function now renders keyword arguments (name=value) in calls.
+8. pycer.py gained an optional -o/--output argument to write the C++ output to a chosen file.

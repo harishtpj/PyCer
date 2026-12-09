@@ -3,6 +3,9 @@ from typing import Optional, List, Tuple, Union
 
 from src.exceptions import NoneIsNotAllowedException, SourceCodeException
 
+# Primitive C types that need no further annotation processing.
+PRIMITIVE_TYPES = ('int', 'char', 'void', 'float', 'double')
+
 class Annotation:
     type: str
     array_sizes = None
@@ -178,7 +181,9 @@ class TranslatorC:
             parts.pop()
             params['link'] = True
 
-        #if parts and parts[-1] in ('int', 'char'):  # TODO: List the primitive types and extract them into a constant.
+        if parts and parts[-1] in PRIMITIVE_TYPES:
+            pass  # primitive type marker reserved for later use
+
         if parts:
             params['type'] = ' '.join(parts)
         else:
@@ -301,13 +306,19 @@ class TranslatorC:
             self.write(');\n')
             self.write('}\n')
 
-    def process_call_function(self, name, pos_args):
+    def process_call_function(self, name, pos_args, keywords=()):
         self.walk(name)
         self.write('(')
         for pos_arg_index, pos_arg in enumerate(pos_args, 1):
             self.walk(pos_arg)
-            if pos_arg_index < len(pos_args):
+            if pos_arg_index < len(pos_args) or keywords:
                 self.write(', ')
+
+        for kw_index, (kw_name, kw_value) in enumerate(keywords):
+            if kw_index:
+                self.write(', ')
+            self.write(f'{kw_name}=')
+            self.walk(kw_value)
 
         self.write(')')
 

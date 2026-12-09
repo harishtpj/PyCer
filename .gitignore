@@ -3,8 +3,8 @@ __pycache__
 *.py[cod]
 
 # any test files/dirs
-_test.cpp
-test.py
+*.cpp
+*test.py
 test
 
 # remove any python vm files
