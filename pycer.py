@@ -1,10 +1,13 @@
 # Commandline Interface for PyCer Compiler
 
 import argparse, os, re
+
+from src.bytecode_walker import translate
+from src.translator_c import TranslatorC
+from utils.chelpers import cpprelude
 from io import StringIO
-from py2c.bytecode_walker import translate
-from py2c.translator_c import TranslatorC
-from py2c.chelpers import cpprelude
+
+
 
 def gen_arg_parser() -> argparse.ArgumentParser:
     """
@@ -44,6 +47,7 @@ def gen_arg_parser() -> argparse.ArgumentParser:
     return parser
 
 
+
 def translate2C(source_code: str) -> str:
     """
     Translates the given source code using a TranslatorC object.
@@ -58,6 +62,7 @@ def translate2C(source_code: str) -> str:
     translator = TranslatorC(save_to=file_stdout)
     translate(translator, source_code)
     return file_stdout.getvalue()
+
 
 
 def post_process(py2c_src: str) -> str:
@@ -79,7 +84,7 @@ def post_process(py2c_src: str) -> str:
 
     return cpprelude + result
 
-if __name__ == "__main__":
+def main() -> None:
     args = gen_arg_parser().parse_args()
     cfname = args.File[:-3] + '.cpp'
     cflags = ' '.join(args.cflags)
@@ -97,8 +102,8 @@ if __name__ == "__main__":
 
     if not args.source:
         if os.system(f"g++ {cfname} -o {args.File[:-3]} {cflags}") != 0:
-            os.remove(cfname)
             exit(-1)
-        os.remove(cfname)
 
 
+if __name__ == "__main__":
+    main()
